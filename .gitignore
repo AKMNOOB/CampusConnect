@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+backend/venv/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Test, coverage, and tooling output
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# IDE and OS files
+.vscode/*
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local agent/tool metadata
+.agents/
+.adal/
+.aider-desk/
+.bob/
+.claude/
+.codeartsdoer/
+.codebuddy/
+.codemaker/
+.continue/
+.forge/
+.inferencesh/
+.jazz/
+.kode/
+.lingma/
+.moxby/
+.neovate/
+.terramind/
+.tinycloud/
+.trae/
+
+# Generated local skill bundles
+**/data/skills/
+
+# Local screenshots and generated artifacts
+*.log
