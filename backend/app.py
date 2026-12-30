@@ -45,7 +45,7 @@ def add_cors_headers(response):
         response.headers["Access-Control-Allow-Origin"] = request_origin
         response.headers["Vary"] = "Origin"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, PATCH, DELETE, OPTIONS"
-    response.headers["Access-Control-Allow-Headers"] = "Accept, Content-Type, X-User-Id, X-Organizer-Id"
+    response.headers["Access-Control-Allow-Headers"] = "Accept, Content-Type, X-User-Id, X-Event-Id, X-Organizer-Id"
     response.headers["Access-Control-Max-Age"] = "600"
     return response
 

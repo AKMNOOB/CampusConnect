@@ -54,7 +54,7 @@ function App() {
   const register = async (event) => {
     if (!identity.student) { setToast('Select a Student identity before registering.'); return; }
     if (!event?.id) { setToast('This event has no valid event ID. Refresh the page.'); return; }
-    try { await mutate('/api/registrations', { method: 'POST', userId: identity.student, headers: { 'X-Event-Id': event.id }, body: JSON.stringify({ user_id: identity.student, event_id: event.id }) }); } catch {}
+    try { await mutate('/api/registrations', { method: 'POST', userId: identity.student, body: JSON.stringify({ user_id: identity.student, event_id: event.id }) }); } catch {}
   };
   const deregister = async (registration) => { try { await mutate(`/api/registrations/${registration.id}?user_id=${identity.student}`, { method: 'DELETE' }); } catch {} };
   const organizerEvents = events.filter(e => e.organizer_id === identity.organizer);
