@@ -6,6 +6,7 @@ import './styles.css';
 
 const configuredApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const API = configuredApiUrl.replace(/\/+$/, '');
+const isStudentRole = (role) => ['student', 'attendee'].includes(String(role || '').toLowerCase());
 const supabase = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ? createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) : null;
 
 async function api(path, options = {}) {
@@ -35,7 +36,7 @@ function App() {
     try {
       const [nextEvents, nextUsers] = await Promise.all([api('/api/events?limit=100'), api('/api/users')]);
       setEvents(nextEvents); setUsers(nextUsers);
-      if (!identity.student) { const u = nextUsers.find(x => String(x.role).toLowerCase() === 'student'); if (u) setIdentity(v => ({ ...v, student: u.id })); }
+      if (!identity.student) { const u = nextUsers.find(x => isStudentRole(x.role)); if (u) setIdentity(v => ({ ...v, student: u.id })); }
       if (!identity.organizer) { const u = nextUsers.find(x => String(x.role).toLowerCase() === 'organizer'); if (u) setIdentity(v => ({ ...v, organizer: u.id })); }
     } catch (e) { setToast(e.message); } finally { setLoading(false); }
   };
@@ -44,7 +45,7 @@ function App() {
   useEffect(() => { loadRegistrations(); }, [identity.student]);
   useEffect(() => { const timer = setInterval(() => { load(); loadRegistrations(); }, 15000); return () => clearInterval(timer); }, [identity.student]);
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || import.meta.env.VITE_ENABLE_REALTIME !== 'true') return;
     const channel = supabase.channel('campusconnect-live').on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, load).on('postgres_changes', { event: '*', schema: 'public', table: 'registrations' }, () => { load(); loadRegistrations(); }).subscribe();
     return () => supabase.removeChannel(channel);
   }, [identity.student]);
@@ -60,7 +61,7 @@ function App() {
   const organizerEvents = events.filter(e => e.organizer_id === identity.organizer);
   const activeUser = users.find(u => u.id === userId);
   return <div className="app">
-    <header className="topbar"><div className="brand"><div className="logo">◆</div><div><b>CampusConnect</b><small>Campus Events Hub</small></div></div><div className="role-area"><span>Active Role:</span><div className="role-switch">{['student', 'organizer'].map(r => <button className={role === r ? 'active' : ''} onClick={() => { setRole(r); setPage(r === 'student' ? 'events' : 'manage'); }} key={r}>{r === 'student' ? '♢' : '▣'} {pretty(r)}</button>)}</div><div className="user-select"><select value={userId} onChange={e => setIdentity(v => ({ ...v, [role]: e.target.value }))}><option value="">Choose {role}</option>{users.filter(u => String(u.role).toLowerCase() === role).map(u => <option key={u.id} value={u.id}>{u.email}</option>)}</select><ChevronDown size={14}/></div></div></header>
+    <header className="topbar"><div className="brand"><div className="logo">◆</div><div><b>CampusConnect</b><small>Campus Events Hub</small></div></div><div className="role-area"><span>Active Role:</span><div className="role-switch">{['student', 'organizer'].map(r => <button className={role === r ? 'active' : ''} onClick={() => { setRole(r); setPage(r === 'student' ? 'events' : 'manage'); }} key={r}>{r === 'student' ? '♢' : '▣'} {pretty(r)}</button>)}</div><div className="user-select"><select value={userId} onChange={e => setIdentity(v => ({ ...v, [role]: e.target.value }))}><option value="">Choose {role}</option>{users.filter(u => r === 'student' ? isStudentRole(u.role) : String(u.role).toLowerCase() === r).map(u => <option key={u.id} value={u.id}>{u.email}</option>)}</select><ChevronDown size={14}/></div></div></header>
     <div className="shell"><aside><div className="side-profile"><b>{role === 'student' ? 'Student Portal' : 'Organizer Studio'}</b><span>{activeUser?.email || 'Select a real user to begin'}</span></div>{role === 'student' ? <><Nav active={page === 'events'} onClick={() => setPage('events')} icon={<LayoutDashboard/>}>Discover Events</Nav><Nav active={page === 'registrations'} onClick={() => setPage('registrations')} icon={<ClipboardList/>}>My Registrations <em>{registrations.length}</em></Nav></> : <><Nav active={page === 'manage'} onClick={() => setPage('manage')} icon={<LayoutDashboard/>}>Overview & Events</Nav><Nav active={page === 'participants'} onClick={() => setPage('participants')} icon={<Users/>}>Participation List</Nav></>}<div className="semester"><b>Spring Semester 2027</b><span>University Event Operations</span></div></aside><main>{loading && !events.length ? <div className="loading">Loading live campus data…</div> : role === 'student' ? <StudentView events={events} registrations={registrations} registeredIds={registeredIds} page={page} onRegister={register} onDeregister={deregister} onSelect={setSelectedEvent}/> : <OrganizerView events={organizerEvents} page={page} organizerId={identity.organizer} onMutate={mutate} onSelect={setSelectedEvent}/>}</main></div>
     {selectedEvent && <EventModal event={selectedEvent} onClose={() => setSelectedEvent(null)} registered={registeredIds.has(selectedEvent.id)} onRegister={register} />}
     {toast && <div className="toast">{toast}</div>}
