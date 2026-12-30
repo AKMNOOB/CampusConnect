@@ -199,8 +199,8 @@ def event_details(event_id: str):
 def create_registration():
     """Register a user for an event, returning 409 for duplicates/full events."""
     payload = request.get_json(silent=True) or {}
-    user_id = payload.get("user_id")
-    event_id = payload.get("event_id")
+    user_id = payload.get("user_id") or request.headers.get("X-User-Id")
+    event_id = payload.get("event_id") or request.headers.get("X-Event-Id")
 
     if not user_id or not event_id:
         return jsonify({"error": "user_id and event_id are required"}), 400

@@ -51,7 +51,11 @@ function App() {
   useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 4000); return () => clearTimeout(t); } }, [toast]);
   const registeredIds = useMemo(() => new Set(registrations.map(r => r.event_id)), [registrations]);
   const mutate = async (path, options) => { try { await api(path, options); setToast('Changes saved'); await load(); await loadRegistrations(); } catch (e) { setToast(e.message); throw e; } };
-  const register = async (event) => { try { await mutate('/api/registrations', { method: 'POST', body: JSON.stringify({ user_id: identity.student, event_id: event.id }) }); } catch {} };
+  const register = async (event) => {
+    if (!identity.student) { setToast('Select a Student identity before registering.'); return; }
+    if (!event?.id) { setToast('This event has no valid event ID. Refresh the page.'); return; }
+    try { await mutate('/api/registrations', { method: 'POST', userId: identity.student, headers: { 'X-Event-Id': event.id }, body: JSON.stringify({ user_id: identity.student, event_id: event.id }) }); } catch {}
+  };
   const deregister = async (registration) => { try { await mutate(`/api/registrations/${registration.id}?user_id=${identity.student}`, { method: 'DELETE' }); } catch {} };
   const organizerEvents = events.filter(e => e.organizer_id === identity.organizer);
   const activeUser = users.find(u => u.id === userId);
